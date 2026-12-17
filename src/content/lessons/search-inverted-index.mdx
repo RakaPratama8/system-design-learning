@@ -1,0 +1,38 @@
+---
+title: "Search: inverted indexes"
+level: 4
+order: 32
+summary: How full-text search finds every document containing some words without scanning them all.
+---
+
+An ordinary database index (a B-tree on a column) is great for "find the row with id 42" or "names starting with Al". It does not help with "find every product whose description mentions *red* and *shoes*". That question needs an **inverted index**, the structure behind search engines such as Elasticsearch, OpenSearch and Lucene.
+
+<Step>
+Without a search index, the only way to answer a text query is a full scan: read every document and check its text. That is fine for a thousand products and hopeless for a hundred million.
+</Step>
+
+<Step>
+An **indexer** reads each document and breaks its text into **tokens**: it splits on spaces and punctuation, lower-cases everything, and often reduces words to a base form, so "Running" and "runs" both become "run". The same steps are applied to queries later, so they match.
+</Step>
+
+<Step>
+For every token, the indexer keeps a **posting list**: the sorted ids of the documents that contain it, often with positions and counts. The map from token to posting list is the inverted index. It is "inverted" because it goes from words to documents instead of documents to words.
+</Step>
+
+<Step>
+A query for "red shoes" looks up the two posting lists and **intersects** them: only ids present in both match. Because the lists are sorted, intersection is a fast walk through both lists. An OR query takes the union instead. No document text is read to find the matches.
+</Step>
+
+<Step>
+Matches are then **ranked**. A common idea is that a word counts more if it appears often in this document but rarely across all documents (the intuition behind TF-IDF and BM25). The top results come back first; the rest are fetched only if the user pages further.
+</Step>
+
+<Step>
+The search index is usually a **separate system**, fed from the main database by a job or a change stream. The database stays the source of truth. The index is **eventually consistent**: a new or edited product shows up in search after a short delay, and the index can always be rebuilt from the database.
+</Step>
+
+## Key takeaways
+
+- An inverted index maps each token to a sorted list of the documents containing it.
+- Queries intersect or merge posting lists instead of scanning documents, then rank the matches.
+- A search index is a derived, eventually consistent copy; the database remains the source of truth.

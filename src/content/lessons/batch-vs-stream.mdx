@@ -1,0 +1,38 @@
+---
+title: Batch vs stream processing
+level: 4
+order: 33
+summary: Two ways to turn large amounts of raw events into results, and what each one trades away.
+---
+
+Systems produce a constant flow of events: page views, orders, sensor readings. Turning them into useful numbers can be done in two ways. **Batch processing** collects data and processes a large, fixed chunk at once (Hadoop MapReduce, Spark). **Stream processing** handles each event as it arrives (Flink, Kafka Streams, Spark Structured Streaming).
+
+<Step>
+The core difference is the input. A batch job reads a **bounded** dataset: yesterday's logs have a beginning and an end, so the job knows when it has seen everything. A stream job reads an **unbounded** dataset: events keep coming forever, so there is never a moment when all data is in.
+</Step>
+
+<Step>
+A classic batch job is **MapReduce**. The input is split into chunks, and many workers run the **map** step in parallel. To count views per page, each worker reads its chunk and emits a pair (page, 1) for every view.
+</Step>
+
+<Step>
+The framework then **shuffles** the pairs so that all pairs for the same page reach the same worker, and the **reduce** step adds them up. If a worker fails, its chunk is simply rerun, because the input does not change. The result is complete and exact, but it arrives hours after the events happened.
+</Step>
+
+<Step>
+A stream processor consumes events from a log such as Kafka and updates results continuously. Because the stream never ends, results are grouped into **windows** of time, for example views per page per minute. A dashboard can show numbers that are seconds old.
+</Step>
+
+<Step>
+Real streams are messy: a phone that was offline sends events minutes late, after their window was already reported. Stream processors use the time the event happened (event time) rather than arrival time, and a **watermark** that says "we think all events up to time T have arrived". Events later than that must either update the published result or be dropped.
+</Step>
+
+<Step>
+So the trade-off is **latency versus completeness**. Batch is simpler to get right and easy to rerun, but slow. Stream is fast but has to handle late, duplicate and out-of-order events. Many companies run both: a stream for live numbers, and a batch job that later recomputes the exact figures.
+</Step>
+
+## Key takeaways
+
+- Batch processes a bounded dataset at once; it is slow but complete and easy to rerun.
+- Stream processes unbounded data event by event, grouping results into time windows.
+- Late events force a choice between waiting longer and correcting results after they are shown.
