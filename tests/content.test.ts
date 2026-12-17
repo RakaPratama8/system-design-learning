@@ -120,7 +120,7 @@ describe('curriculum', () => {
   it('numbers lessons 1..9, 10..19 and 20..29 without gaps or repeats', () => {
     const orders = lessons.map((x) => x.order).sort((a, b) => a - b);
     expect(orders).toEqual(Array.from({ length: 29 }, (_, i) => i + 1));
-    for (const x of lessons) expect(x.level, x.slug).toBe(x.order <= 9 ? 1 : x.order <= 19 ? 2 : 3);
+    for (const x of lessons) expect(x.level, x.slug).toBe(x.order <= 9 ? 1 : x.order <= 19 ? 2 : x.order <= 29 ? 3 : 4);
   });
 
   it('has live Try it exactly on the five trade-off topics', () => {

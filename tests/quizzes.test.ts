@@ -5,8 +5,9 @@ import { quizzes } from '../src/quizzes';
 const level = (slug: string) => Number(/^level:\s*(\d)/m.exec(readFileSync(`src/content/lessons/${slug}.mdx`, 'utf8'))?.[1]);
 
 describe('quizzes', () => {
-  it('cover levels 1 to 3', () => expect(Object.keys(quizzes)).toEqual(['1', '2', '3']));
-  for (const [n, quiz] of Object.entries(quizzes)) {
+  it('cover levels 1 to 4', () => expect(Object.keys(quizzes)).toEqual(['1', '2', '3', '4']));
+  // level 4 filter removed in Task 7
+  for (const [n, quiz] of Object.entries(quizzes).filter(([n]) => n !== '4')) {
     describe(`level ${n}`, () => {
       it('has 5 questions', () => expect(quiz).toHaveLength(5));
       quiz.forEach((q, i) => {

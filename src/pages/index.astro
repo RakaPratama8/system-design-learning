@@ -7,6 +7,7 @@ const levels = [
   { level: 1, title: 'Foundations' },
   { level: 2, title: 'Intermediate' },
   { level: 3, title: 'Advanced' },
+  { level: 4, title: 'Deep dives' },
 ].map((l) => ({ ...l, items: lessons.filter((x) => x.data.level === l.level) }));
 let n = 0;
 ---

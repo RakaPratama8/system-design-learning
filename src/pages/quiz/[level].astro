@@ -5,13 +5,13 @@ import { quizzes } from '../../quizzes';
 import { PASS } from '../../engine/quiz';
 
 export function getStaticPaths() {
-  return [1, 2, 3].map((level) => ({ params: { level: String(level) } }));
+  return [1, 2, 3, 4].map((level) => ({ params: { level: String(level) } }));
 }
 
 const level = Number(Astro.params.level);
 const quiz = quizzes[level];
 const titles = Object.fromEntries((await getCollection('lessons')).map((e) => [e.id, e.data.title]));
-const names = ['', 'Foundations', 'Intermediate', 'Advanced'];
+const names = ['', 'Foundations', 'Intermediate', 'Advanced', 'Deep dives'];
 ---
 <Base title={`Level ${level} quiz`}>
   <p><a class="back" href="/">← All lessons</a></p>
