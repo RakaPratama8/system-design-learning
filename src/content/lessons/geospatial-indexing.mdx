@@ -1,0 +1,38 @@
+---
+title: "Geospatial indexing: geohash and quadtrees"
+level: 4
+order: 37
+summary: How apps answer "what is near me?" quickly, by turning two-dimensional locations into something an index can search.
+---
+
+"Find restaurants within 2 km" or "find free drivers near this rider" are **proximity queries**. A location has two coordinates, latitude and longitude, but ordinary database indexes sort along one dimension. Geospatial indexes bridge that gap by dividing the map into cells.
+
+<Step>
+A naive approach puts a normal index on latitude and another on longitude. A query for "near me" can use one index to find everything in a band of latitude, but that band runs right around the planet. The database must then check the longitude of every row in it, which is slow in a busy table.
+</Step>
+
+<Step>
+A **geohash** divides the world into a grid and gives each cell a short string. Each extra character splits the cell into 32 smaller ones, so `9q8yy` is a cell about 5 km across and `9q8yyk` is one of the smaller cells inside it. Points in the same cell share the same prefix, so "nearby" becomes a simple string-prefix search that any ordinary index can do.
+</Step>
+
+<Step>
+To find drivers near a rider, the app computes the rider's geohash at a suitable precision and looks up everything with that prefix. The index returns the candidates in that cell without scanning the rest of the world.
+</Step>
+
+<Step>
+There is a catch: the **edge problem**. Two points can be a few metres apart but on opposite sides of a cell border, and then their geohashes may share little or no prefix. A driver just across the line would be missed even though they are the closest.
+</Step>
+
+<Step>
+The fix is to search the rider's cell **and its eight neighbours**, which can be computed directly from the geohash. That covers everything within one cell's width. The candidates are then sorted by their true distance, and those outside the radius are dropped.
+</Step>
+
+<Step>
+Fixed-size cells are uneven: a cell in central Tokyo may hold thousands of points while a desert cell holds none. A **quadtree** adapts instead. It starts with one square and splits any square holding too many points into four, again and again. Dense cities end up with small squares and empty areas stay large, so every leaf holds a manageable number of points. Quadtrees are usually kept in memory and rebuilt or adjusted as points move.
+</Step>
+
+## Key takeaways
+
+- Geohash turns a location into a string where shared prefixes mean nearby cells, so a normal index can serve proximity queries.
+- Always search neighbouring cells too, then filter by real distance, to avoid missing points across cell borders.
+- Quadtrees split space by density, which keeps busy areas fast without wasting cells on empty ones.

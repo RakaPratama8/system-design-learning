@@ -1,0 +1,42 @@
+---
+title: "Case study: ride-hailing"
+level: 4
+order: 39
+summary: Designing a service that matches riders with nearby drivers in seconds and shows the car moving live.
+---
+
+A ride-hailing app such as Uber or Lyft combines several earlier lessons. Hundreds of thousands of drivers report their position every few seconds, riders expect a match in seconds, and both sides watch each other move on a map. It needs geospatial indexing, real-time connections and careful handling of shared state.
+
+<Step>
+Each online driver's app keeps a **persistent connection** (a WebSocket, as in the real-time delivery lesson) to a gateway and sends its location every few seconds. With 500,000 online drivers reporting every 4 seconds, that is about 125,000 location updates per second, all writes.
+</Step>
+
+<Step>
+Only the **latest** position matters for matching, so the location service overwrites each driver's entry in an **in-memory geo index**, grouped by geohash cell as in the geospatial indexing lesson. A durable database would struggle with this write rate and is not needed for it; the location history for trips and billing can be written separately and asynchronously.
+</Step>
+
+<Step>
+A rider opens the app and requests a car. The request goes through the gateway to the **matching service**, along with the rider's location.
+</Step>
+
+<Step>
+Matching looks up the rider's cell **and its neighbours** in the geo index, keeps only drivers who are free, and ranks them by **estimated time of arrival** on real roads, which matters more than straight-line distance.
+</Step>
+
+<Step>
+The best driver receives an offer with a short time limit. While the offer is open, the driver is **held**, typically with an atomic update or lock on the driver's status, so two riders can never be matched to the same driver. If the driver declines or the time runs out, the next candidate gets the offer.
+</Step>
+
+<Step>
+Once the driver accepts, the trip begins. The driver's location updates are now also **pushed to the rider** over the rider's open connection, so the car moves smoothly on the map, and the rider's pickup details flow the other way.
+</Step>
+
+<Step>
+When an area has many requests and few free drivers, **surge pricing** raises the price there. At its core is a ratio of demand to supply per area, computed continuously from the same geo index. Higher prices reduce some demand and draw drivers in, bringing the two back into balance.
+</Step>
+
+## Key takeaways
+
+- Driver locations are a high-volume stream of overwrites, best kept in an in-memory geo index.
+- Matching searches nearby cells, ranks by ETA, and holds a driver atomically so they are never double-booked.
+- Persistent connections push live positions to both apps once a trip starts.

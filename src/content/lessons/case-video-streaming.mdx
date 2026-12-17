@@ -1,0 +1,38 @@
+---
+title: "Case study: video streaming"
+level: 4
+order: 38
+summary: Designing a service where creators upload videos and millions of viewers watch them smoothly on any connection.
+---
+
+A video platform such as YouTube or Netflix has two very different halves. Uploads are rare but heavy: each original file can be gigabytes and must be processed. Viewing is constant and global: popular videos are watched millions of times, on phones and TVs with very different connections. The design separates the two.
+
+<Step>
+The creator uploads the original file **directly to object storage** such as Amazon S3, usually with a pre-signed URL and in resumable parts. Object storage is cheap, durable and handles files of any size, and the application servers never have to carry the video bytes themselves.
+</Step>
+
+<Step>
+Everything *about* the video, such as title, owner, duration and status, is small structured data, so it goes to an ordinary **metadata database**. The video starts with status "processing" so it does not appear to viewers yet.
+</Step>
+
+<Step>
+The upload triggers a job on a **queue**. A pool of **transcoders** picks up the work: they split the video into short **chunks**, a few seconds each, and encode every chunk at several resolutions and bitrates, for example 240p up to 4K. Because chunks are independent, many workers can encode one video in parallel, and a failed chunk is simply retried.
+</Step>
+
+<Step>
+The encoded chunks are written back to object storage together with a **manifest** (a playlist, in formats such as HLS or DASH) that lists every chunk at every quality. The metadata status flips to "ready" and the video becomes visible.
+</Step>
+
+<Step>
+Viewers never fetch from the origin directly. A **CDN** caches chunks at edge locations close to them, so a popular video is served from a nearby edge, and object storage sees only a trickle of cache misses. Storage and bandwidth are the dominant costs of the whole system.
+</Step>
+
+<Step>
+The player reads the manifest and downloads chunks one by one. Before each chunk it checks how fast the last ones arrived and picks a quality to match: this is **adaptive bitrate** streaming. On a slow connection it drops to a lower resolution instead of pausing to buffer, and switches back up when the network improves.
+</Step>
+
+## Key takeaways
+
+- Store video files in object storage and only small metadata in the database.
+- Transcode asynchronously through a queue into chunks at several qualities, in parallel.
+- Serve chunks through a CDN, and let the player pick the quality per chunk with adaptive bitrate.
