@@ -1,0 +1,43 @@
+---
+title: Circuit breakers and load shedding
+level: 4
+order: 34
+summary: How a service stops one slow dependency from taking it down, and how it protects itself when overloaded.
+poke: true
+---
+
+Services depend on other services. When a dependency fails outright, calls return errors quickly and little harm is done. When it gets **slow**, the damage spreads: every caller waits, its threads and connections fill up, and soon the caller fails too. This chain is called a **cascading failure**. Timeouts, circuit breakers and load shedding are the standard defences.
+
+<Step>
+Every call to another service should have a **timeout**. Without one, a call to a dependency that has hung can wait for minutes. A timeout puts an upper limit on how long one request can tie up the caller.
+</Step>
+
+<Step>
+Timeouts alone are not enough. If the dependency answers in 2 seconds instead of 50 milliseconds, each request holds a thread 40 times longer. A service with 20 threads that handled hundreds of requests per second can now handle about 10. Requests queue, the service slows down for everyone, and its own callers start timing out.
+</Step>
+
+<Step>
+A **circuit breaker** wraps the calls to the dependency. In its normal **closed** state it lets every call through and tracks recent results: how many failed or timed out.
+</Step>
+
+<Step>
+When failures cross a threshold, for example half of the calls in the last few seconds, the breaker **opens**. Now calls fail immediately, without touching the dependency. The service returns an error or a fallback (a cached value, a default), its threads are freed, and the struggling dependency gets breathing room to recover.
+</Step>
+
+<Step>
+After a cooling-off period the breaker goes **half-open**: it lets a small number of trial calls through. If they succeed, it closes and traffic flows normally again. If they fail, it opens for another period. Recovery happens automatically, without anyone flipping a switch.
+</Step>
+
+<Step>
+**Load shedding** is the same idea applied to the service itself. When it is saturated, accepting more work only makes every request slower. Instead it rejects the excess early, usually with `503 Service Unavailable`, so the requests it does accept still finish quickly. It is better for some users to get a fast "try again" than for all users to get a timeout.
+</Step>
+
+<TryIt>
+The model runs your traffic for ten seconds against a dependency that fails a share of calls, and failing calls hang for a 2 second timeout. Turn the breaker off and raise the failure rate: watch the service threads fill and everything time out. Turn the breaker on: after the first bad second it opens, calls fail fast, and the service stays healthy. In this view the half-open recovery is not simulated.
+</TryIt>
+
+## Key takeaways
+
+- Put a timeout on every remote call; slow dependencies are more dangerous than dead ones.
+- A circuit breaker opens after repeated failures so calls fail fast, then probes in half-open state to recover.
+- Load shedding rejects excess work early so the requests that are accepted still succeed quickly.

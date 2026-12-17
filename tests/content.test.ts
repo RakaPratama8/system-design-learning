@@ -124,9 +124,9 @@ describe('curriculum', () => {
     for (const x of lessons) expect(x.level, x.slug).toBe(x.order <= 9 ? 1 : x.order <= 19 ? 2 : x.order <= 29 ? 3 : 4);
   });
 
-  it('has live Try it exactly on the five trade-off topics', () => {
+  it('has live Try it exactly on the six trade-off topics', () => {
     expect(lessons.filter((x) => x.poke).map((x) => x.slug).sort()).toEqual(
-      ['caching', 'load-balancers', 'rate-limiting', 'replication', 'sharding'],
+      ['caching', 'circuit-breakers', 'load-balancers', 'rate-limiting', 'replication', 'sharding'],
     );
   });
 
