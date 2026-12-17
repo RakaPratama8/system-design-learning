@@ -1,0 +1,38 @@
+---
+title: Multi-region and failover
+level: 4
+order: 35
+summary: Running a system in more than one region so it survives losing a whole data centre, and what that costs.
+---
+
+Replicas and spare servers protect against one machine failing. They do not help if a whole **region** goes down: a power cut, a network failure, or a cloud outage that takes out every machine in one area. To survive that, a system runs in two or more regions far apart. The hard part is the data, because copying it between continents takes time.
+
+<Step>
+The simplest setup is **active-passive**. A global DNS service or global load balancer sends all users to Region A, which serves all traffic. Region B runs a full copy of the system on standby, ready to take over.
+</Step>
+
+<Step>
+Every write in Region A is copied to Region B. Waiting for the other region before confirming each write would add a cross-continent round trip, often 100 ms or more, so the copy is usually **asynchronous**. Region B is therefore always slightly behind, by the **replication lag**.
+</Step>
+
+<Step>
+Now Region A goes down. Any writes that A confirmed to users but had not yet copied to B are **lost** or stuck until A comes back. With a lag of two seconds, roughly the last two seconds of writes are at risk.
+</Step>
+
+<Step>
+**Failover** moves traffic to the survivor. Region B's database is promoted to accept writes, and global DNS (or the global load balancer) starts sending users to Region B. This can be automatic, but automatic failover must be sure A is really dead; switching on a brief network glitch causes trouble of its own.
+</Step>
+
+<Step>
+Two numbers describe how well this works. The **RPO** (recovery point objective) is how much data you can afford to lose, measured in time; with async replication it is about the lag. The **RTO** (recovery time objective) is how long users can be without service; it is the time to detect the failure, promote the database and redirect traffic, including DNS caches expiring.
+</Step>
+
+<Step>
+In **active-active**, both regions serve users at the same time, usually each user from the nearest region. This uses all capacity and cuts latency, but two regions can now accept writes to the same data. If the link between them breaks, both keep going and their data diverges: **split brain**. Active-active needs a conflict strategy, such as giving each record one home region, or using data types that merge safely.
+</Step>
+
+## Key takeaways
+
+- Active-passive keeps a standby region; active-active serves from all regions and must resolve conflicting writes.
+- Async replication between regions means failover can lose the last moments of writes: that loss is the RPO.
+- RTO is detection plus promotion plus traffic switch; practise failover so it actually works when needed.

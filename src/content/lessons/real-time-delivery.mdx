@@ -1,0 +1,38 @@
+---
+title: "Real-time delivery: polling, SSE, WebSockets"
+level: 4
+order: 36
+summary: Four ways for a server to get fresh data to a client quickly, and when each one fits.
+---
+
+HTTP was designed for the client to ask and the server to answer. Chat, live scores, notifications and collaborative editors need the opposite too: the **server** must tell the client the moment something changes. There are four common ways to do this, from simplest to most capable.
+
+<Step>
+**Short polling**: the client simply asks again and again, for example every five seconds: "anything new?" It works everywhere and needs nothing special on the server.
+</Step>
+
+<Step>
+The cost is waste and delay. Most polls come back empty, yet each one is a full HTTP request with headers, and with a million clients that is a lot of load for nothing. An update that happens just after a poll waits until the next one, so polling faster means even more waste.
+</Step>
+
+<Step>
+**Long polling** fixes the waste. The client sends a request, and the server **holds it open** until it has news or a timeout of, say, 30 seconds passes. No news means no response, so there are no empty answers every few seconds.
+</Step>
+
+<Step>
+When news arrives, the server answers that held request at once, so delivery is nearly instant. The client then immediately sends the next long poll. It still costs one request per message and briefly leaves a gap between requests, but it works through any proxy that understands HTTP.
+</Step>
+
+<Step>
+**Server-sent events** (SSE) keep one HTTP response open and let the server write events into it whenever it likes. Browsers support it with the `EventSource` API and reconnect automatically. It is **one way only**: server to client. That is all a news ticker, a notification badge or a progress bar needs; the client uses normal requests to send anything back.
+</Step>
+
+<Step>
+**WebSockets** start as an HTTP request that is upgraded to a long-lived, **two-way** connection. Either side can send small messages at any time with very little overhead, which suits chat, games and collaborative editing. The cost is that every open connection is state the server must hold, and load balancers must keep each client on the server that holds its socket.
+</Step>
+
+## Key takeaways
+
+- Short polling is simple but wasteful; long polling removes empty answers while staying plain HTTP.
+- Server-sent events are the simplest choice for one-way pushes from server to client.
+- WebSockets give full two-way messaging at the cost of keeping a stateful connection per client.
