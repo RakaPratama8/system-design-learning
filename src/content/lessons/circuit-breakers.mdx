@@ -33,7 +33,7 @@ After a cooling-off period the breaker goes **half-open**: it lets a small numbe
 </Step>
 
 <TryIt>
-The model runs your traffic for ten seconds against a dependency that fails a share of calls, and failing calls hang for a 2 second timeout. Turn the breaker off and raise the failure rate: watch the service threads fill and everything time out. Turn the breaker on: after the first bad second it opens, calls fail fast, and the service stays healthy. In this view the half-open recovery is not simulated.
+The model runs your traffic for ten seconds against a dependency that fails a share of calls, and failing calls hang for a 2 second timeout. Turn the breaker off and raise the failure rate: watch the service threads fill and everything time out. Turn the breaker on: after the first bad second it opens, calls fail fast, and the service stays healthy. The failure rate stays the same for the whole run, so once the breaker opens it stays open; a real breaker would probe in half-open state and close again when the dependency recovers.
 </TryIt>
 
 ## Key takeaways

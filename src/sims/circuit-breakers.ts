@@ -4,7 +4,7 @@ const TICKS = 10; // one tick is one second
 const THREADS = 20; // service worker threads
 const OK_HOLD = 0.1; // seconds a successful call holds a thread
 const TIMEOUT = 2; // seconds a failing call holds a thread before it times out
-const TRIP = 0.5; // the breaker opens after a second in which at least half the calls failed
+const TRIP = 0.5; // the breaker opens after a second in which at least half the calls to the dependency failed
 
 const statusFor = (busy: number): NodeStatus => (busy >= 1 ? 'down' : busy >= 0.7 ? 'hot' : 'ok');
 
@@ -36,7 +36,8 @@ const sim: Sim = {
       succeeded += ok;
       timedOut += traffic - ok; // failing calls, plus calls left waiting for a thread
       busy = Math.min(1, demand / THREADS);
-      if (breakerOn && traffic > 0 && (traffic - ok) / traffic >= TRIP) open = true;
+      // A breaker sees only calls that reached the dependency; calls stuck waiting for a thread are the service's own overload.
+      if (breakerOn && traffic > 0 && failing >= TRIP) open = true;
     }
     const round = (x: number) => String(Math.round(x));
     const depStatus: NodeStatus = failing >= 1 ? 'down' : failing > 0 ? 'hot' : 'ok';

@@ -45,4 +45,11 @@ describe('circuit breaker sim', () => {
     expect(r.states.breaker.label).toBe('closed');
     expect(num(r, 'Succeeded')).toBeGreaterThan(0);
   });
+
+  it('trips on dependency failures, not on the service running out of threads', () => {
+    const off = run({ failing: 20, breaker: false, traffic: 100 });
+    const on = run({ failing: 20, breaker: true, traffic: 100 });
+    expect(on.states.breaker.label).toBe('closed');
+    expect(readout(on, 'Succeeded')).toBe(readout(off, 'Succeeded'));
+  });
 });
