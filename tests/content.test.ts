@@ -112,14 +112,15 @@ describe('curriculum', () => {
     };
   });
 
-  it('has 29 lessons: 9 foundations, 10 intermediate, 10 advanced', () => {
-    expect(lessons).toHaveLength(29);
+  // Level 4 is being filled in; Task 8 pins the final count of 39.
+  it('has 9 foundations, 10 intermediate, 10 advanced and up to 10 deep dives', () => {
     expect([1, 2, 3].map((l) => lessons.filter((x) => x.level === l).length)).toEqual([9, 10, 10]);
+    expect(lessons.filter((x) => x.level === 4).length).toBeLessThanOrEqual(10);
   });
 
-  it('numbers lessons 1..9, 10..19 and 20..29 without gaps or repeats', () => {
+  it('numbers lessons from 1 without gaps or repeats, by level', () => {
     const orders = lessons.map((x) => x.order).sort((a, b) => a - b);
-    expect(orders).toEqual(Array.from({ length: 29 }, (_, i) => i + 1));
+    expect(orders).toEqual(Array.from({ length: lessons.length }, (_, i) => i + 1));
     for (const x of lessons) expect(x.level, x.slug).toBe(x.order <= 9 ? 1 : x.order <= 19 ? 2 : x.order <= 29 ? 3 : 4);
   });
 

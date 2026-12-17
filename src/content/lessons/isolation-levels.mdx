@@ -1,0 +1,38 @@
+---
+title: Transactions and isolation levels
+level: 4
+order: 31
+summary: What can go wrong when transactions run at the same time, and which isolation level prevents each problem.
+---
+
+A **transaction** groups several reads and writes so they succeed or fail together (atomicity). When many transactions run at the same time, the database must also decide how much they can see of each other's work. That is **isolation**. Full isolation is slow, so databases offer weaker **isolation levels**, and each one allows some anomalies. Knowing which ones is how you avoid subtle bugs with money and stock counts.
+
+<Step>
+Transaction A changes a balance `x` from 100 to 50. It has not committed yet, so the change could still be rolled back. The question for every isolation level is: what may transaction B see right now?
+</Step>
+
+<Step>
+A **dirty read** happens if B reads the uncommitted 50 and A then rolls back. B acted on a value that never officially existed. The level **read committed**, the default in PostgreSQL and many others, prevents this: B only ever sees committed data, so it still reads 100.
+</Step>
+
+<Step>
+Read committed still allows a **non-repeatable read**. B reads `x` and gets 100; A commits 50; B reads `x` again in the same transaction and gets 50. A report that adds up several rows can mix old and new values. **Snapshot isolation** prevents this: each transaction reads from a consistent snapshot taken when it started. Databases implement it with **MVCC** (multi-version concurrency control), keeping several versions of a row so readers never block writers.
+</Step>
+
+<Step>
+A **lost update** happens when two transactions read the same value, change it, and write it back. Both read a counter of 10, both write 11, and one increment disappears. Some databases detect this under snapshot isolation and abort one writer (PostgreSQL's repeatable read does); others do not. Safe fixes in any database are an atomic update (`SET count = count + 1`) or locking the row with `SELECT ... FOR UPDATE`.
+</Step>
+
+<Step>
+**Write skew** is subtler. A rule says at least one doctor must be on call. Two are on call, and both ask to go off call at the same moment. Each transaction checks "two are on call", sees that leaving is fine, and updates **its own row**. No row is written twice, so snapshot isolation sees no conflict, and both commit. Now nobody is on call. **Snapshot isolation does not prevent write skew.**
+</Step>
+
+<Step>
+**Serializable** isolation guarantees the result is the same as if the transactions ran one after another. The database either locks what each transaction read or detects the dangerous pattern and **aborts** one transaction, which the application must retry. It is the safest level and costs throughput and more aborts, which is why it is rarely the default.
+</Step>
+
+## Key takeaways
+
+- Read committed stops dirty reads; snapshot isolation (MVCC) also stops non-repeatable reads.
+- Lost updates and write skew can slip through weaker levels; use atomic updates, row locks, or serializable.
+- Under serializable, be ready to retry transactions that the database aborts.

@@ -1,0 +1,38 @@
+---
+title: "Storage engines: B-trees vs LSM-trees"
+level: 4
+order: 30
+summary: How a database lays out data on disk, and why one design favours reads and the other favours writes.
+---
+
+A database has to find any key quickly and survive a crash. Under the query language sits a **storage engine** that decides how bytes go to disk. Two designs dominate: the **B-tree**, used by most relational databases such as PostgreSQL and MySQL, and the **LSM-tree** (log-structured merge tree), used by Cassandra, RocksDB and many other write-heavy stores.
+
+<Step>
+Both keep keys **sorted**, which is what makes lookups and range scans fast. They differ in how they get there. A B-tree keeps one tree of fixed-size pages, usually a few kilobytes each. An LSM-tree keeps recent writes in memory and older data in a growing set of sorted, read-only files.
+</Step>
+
+<Step>
+To write in a B-tree, the engine walks from the **root page** down to the leaf page that covers the key and **updates that page in place**. If the page is full it splits in two, and the parent gets a new pointer. Before touching the page, the engine also writes the change to a **write-ahead log** (WAL), so a crash halfway through a page write can be repaired.
+</Step>
+
+<Step>
+To write in an LSM-tree, the engine **appends** the change to its write-ahead log, which is a cheap sequential write, then inserts it into the **memtable**, a sorted structure in memory. The write is done. Nothing on disk is rewritten.
+</Step>
+
+<Step>
+When the memtable reaches a size limit, it is written out in one go as a new **SSTable** (sorted string table): an immutable file of sorted keys. The memtable starts empty again and the matching part of the log can be dropped. Updates and deletes are just newer entries; a delete writes a marker called a tombstone.
+</Step>
+
+<Step>
+Over time many SSTables pile up, and the same key can appear in several of them. A background process called **compaction** merges files, keeps only the newest value for each key, and drops overwritten values and tombstones. Compaction costs disk bandwidth, and if it falls behind, reads slow down.
+</Step>
+
+<Step>
+The result is a trade-off. In a B-tree each key lives in exactly one page, so a read checks one place, but each small write may rewrite a whole page. An LSM-tree turns writes into fast sequential appends, but a read may have to check the memtable and several files; small per-file filters (Bloom filters) skip most files that cannot hold the key. Extra work caused by one logical read or write is called **read amplification** or **write amplification**.
+</Step>
+
+## Key takeaways
+
+- A B-tree updates fixed pages in place; it is a strong default for read-heavy, transactional workloads.
+- An LSM-tree buffers writes in memory, flushes immutable sorted files, and compacts them later; it suits write-heavy workloads.
+- Both use a write-ahead log so that acknowledged writes survive a crash.
